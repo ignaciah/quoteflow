@@ -1,0 +1,4 @@
+date: 2026-12-26T15:14:47+00:00
+v24.22.1
+10.9.4
+aws CLI: not installed in this environment
