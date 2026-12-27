@@ -16,6 +16,38 @@ tag `#commercial-potential`. Live app must stay reachable Jan 16 – Feb 12, 202
 - [x] Amplify skill installed during build; log in `proof/`
 - [x] Verified locally (install / typecheck / build / smoke test — see proof/)
 
+## Deploy failure + fix (Dec 27, 2026)
+
+- First deployment `33td2nox46` failed in 6s on `npm ci`. Root cause,
+  reproduced locally: `package-lock.json` is out of sync with
+  `package.json` (npm `EUSAGE`, many "Missing: … from lock file" entries for
+  bundled `@aws-cdk/*` deps of the Amplify backend CLI). `npm install`
+  works; `npm ci` refuses. The `--cache/--prefer-offline` flags were not
+  the cause.
+- The console she landed in is the new Amplify (Gen 3, `amplifygen3` URL,
+  `quoteflow.amplify.app`), which does **not** read `amplify.yml` — it runs
+  its own install command (`npm ci` by default) / `amplify.jsonc`. So
+  editing `amplify.yml` alone will not fix this app.
+- Fix: in the Amplify console, Settings → Build settings → Edit → change
+  Install command from `npm ci` to `npm install --no-audit --no-fund`,
+  Save, redeploy. (Alternative: commit a regenerated `package-lock.json`;
+  verified locally that a regenerated lock passes `npm ci --dry-run`.)
+- `amplify.yml` in this repo was also updated to `npm install` so the
+  Amplify Hosting / Gen 2 path is robust against lockfile drift. Note
+  Gen 3 does not deploy the Gen 2 `amplify/` backend; that needs
+  `ampx pipeline-deploy` from CI with `AmplifyBackendDeployFullAccess`,
+  or the Gen 3 "Add data and auth" backend. App runs in labelled demo
+  mode until a backend is connected.
+- Second deployment `i4v059xuwk` failed at build: Gen 3 adapter requires
+  Next.js >=15.5.15 <16 || >=16.2.0; app was on 14.2.18. Upgraded
+  Dec 27, 2026: next 14.2.18 → 15.5.31, react/react-dom 18.3.1 → 19.2.9,
+  @types/react(-dom) → ^19. No source changes needed (no async
+  params/searchParams). Lockfile regenerated in sync (`npm ci --dry-run`
+  passes); typecheck, production build, and /, /app, /dashboard smoke
+  test all pass locally. Update shipped as `quoteflow-update-v2.zip`
+  (package.json, package-lock.json, next-env.d.ts, amplify.yml,
+  SUBMISSION.md) to commit via GitHub upload, triggering redeploy.
+
 ## Ignacia's steps (in order, screenshot each)
 
 1. [ ] **GitHub repo:** create public repo `quoteflow`, upload the contents of
